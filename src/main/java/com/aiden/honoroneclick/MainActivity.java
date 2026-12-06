@@ -236,23 +236,23 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 log("Shizuku permission is ready.");
             }
         } catch (Throwable t) {
-            logError("Shizuku 请求失败：" + t);
+            logError("Shizuku request failed: " + t);
         }
     }
 
     private void openManagerInstaller() {
         try {
             if (isOfficialManagerInstalled()) {
-                log("已检测到官方 " + MANAGER_NAME + " 管理器，签名和版本校验通过。");
+                log("Detected official:  " + MANAGER_NAME + " manager, signature and version verified.");
                 launchPackage(MANAGER);
                 return;
             }
-            throw new IllegalStateException("已安装的 " + MANAGER_NAME + " 管理器签名或版本不匹配");
+            throw new IllegalStateException("Installed " + MANAGER_NAME + " manager signature or version mismatch");
         } catch (Exception missing) {
             try {
                 installBundledApk(MANAGER_ASSET_NAME);
             } catch (Throwable t) {
-                logError("无法启动管理器安装器：" + t);
+                logError("manager signature or version mismatch" + t);
             }
         }
     }
@@ -277,7 +277,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
     @Override
     public void onSelectExploit(ExploitChoice choice) {
         uiState.setExploitChoice(choice);
-        log("利用链选择：" + choice.getLabel());
+        log("Selected exploit chain: " + choice.getLabel());
     }
 
     private void refreshKernelProfile() {
@@ -305,7 +305,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         File directory = new File(getCacheDir(), "installer");
         if (!directory.exists() && !directory.mkdirs())
-            throw new IllegalStateException("无法创建安装缓存目录");
+            throw new IllegalStateException("Unable to create installer cache directory");
         File apk = new File(directory,
                 shizuku ? "ShizukuManager.apk" : MANAGER_ASSET_NAME);
         try (InputStream in = getAssets().open(assetName);
@@ -321,7 +321,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         if (!MessageDigest.isEqual(expected, digest.digest())) {
             apk.delete();
             throw new IllegalStateException((shizuku ? "Shizuku" : MANAGER_NAME)
-                    + " 安装包校验失败");
+                    + " installer package verification failed");
         }
         Uri uri = FileProvider.getUriForFile(
                 this, getPackageName() + ".fileprovider", apk);
@@ -330,8 +330,8 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                         | Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(prompt);
-        log("已打开系统安装页，请确认安装官方 "
-                + (shizuku ? "Shizuku" : MANAGER_NAME) + "。");
+        log("System installer opened, please confirm installing official "
+                + (shizuku ? "Shizuku" : MANAGER_NAME) + ".");
     }
 
     private boolean isOfficialManagerInstalled() {
@@ -355,12 +355,12 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         try {
             getPackageManager().getPackageInfo("moe.shizuku.privileged.api", 0);
             launchPackage("moe.shizuku.privileged.api");
-            log("已打开 Shizuku。请先在 Shizuku 中启动服务，然后回来授权本应用。");
+            log("Opened Shizuku. Please start the service inside Shizuku, then return to authorize this app.");
         } catch (Exception missing) {
             try {
                 installBundledApk("ShizukuManager.apk");
             } catch (Throwable t) {
-                logError("无法启动 Shizuku 安装器：" + t);
+                logError("Failed to launch Shizuku: " + t);
             }
         }
     }
@@ -373,11 +373,11 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         uiState.resetStages();
         uiState.setRootReady(false);
         uiState.setBusy(true);
-        uiState.setStatus("正在验证环境", "检查设备、内核与 Shizuku 状态",
+        uiState.setStatus("Verifying environment", "Checking device, kernel, and Shizuku status",
                 StatusTone.RUNNING, false);
-        setKernelState("检查中", StatusTone.RUNNING);
+        setKernelState("Checking", StatusTone.RUNNING);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        log("开始执行。完整流程可能需要 10-30 分钟，屏幕已保持常亮。");
+        log("Starting execution. The full process may take 10-30 minutes; the screen will stay on.");
         wakeLock.acquire(30 * 60 * 1000L);
         new Thread(this::pipeline, "honor-oneclick").start();
     }
@@ -399,44 +399,44 @@ public final class MainActivity extends ComponentActivity implements UiActions {
     private void pipeline() {
         try {
             if (!Shizuku.pingBinder())
-                throw new IllegalStateException("Shizuku 未运行，请先启动服务");
+                throw new IllegalStateException("Shizuku is not running, please start the service first");
             if (Shizuku.checkSelfPermission() !=
                     android.content.pm.PackageManager.PERMISSION_GRANTED)
-                throw new IllegalStateException("Shizuku 权限未授予");
-            stage("检查设备", 14);
+                throw new IllegalStateException("Shizuku permission not granted");
+            stage("Checking device", 14);
             String kernel = shell("uname -r").trim();
             String model = shell("getprop ro.product.model").trim();
             String device = shell("getprop ro.product.device").trim();
             ui.post(() -> uiState.updateKernel(kernel));
             log("model=" + model + " device=" + device + " kernel=" + kernel);
-            log("实际内核：" + kernel + "；自动路由："
+            log("Actual kernel: " + kernel + "; auto route: "
                     + SupportedKernels.recommendedFor(kernel).getLabel());
 
             ExploitChoice requested = uiState.getExploitChoice();
             ExploitChoice route = resolveExploit(kernel, requested);
-            log("最终利用链：" + route.getLabel());
+            log("Final exploit chain: " + route.getLabel());
 
-            setSystemStatus("正在准备提权", "已选择 " + route.getLabel() + " 利用链",
+            setSystemStatus("Preparing root", "Selected " + route.getLabel() + " exploit chain",
                     StatusTone.RUNNING, false);
-            stage("准备公共组件", 24);
+            stage("Preparing common components", 24);
             prepareWorkDirectory();
             stageCommonAssets();
 
-            stage("检查已有 " + MANAGER_NAME, 34);
+            stage("Checking existing " + MANAGER_NAME, 34);
             boolean moduleLive = shell(
                     "grep -qi kernelsu /proc/modules && echo LIVE || echo OFF").contains("LIVE");
-            setKernelState(moduleLive ? "模块已加载" : "模块未加载",
+            setKernelState(moduleLive ? "Module Loaded" : "Module Not Loaded",
                     moduleLive ? StatusTone.READY : StatusTone.IDLE);
             String existingUid = moduleLive
                     ? shell("timeout 15 /system/bin/su -c 'id -u' 2>/dev/null || true").trim()
                     : "";
-            log("module=" + (moduleLive ? "Live" : "未加载")
+            log("module=" + (moduleLive ? "Live" : "Not Loaded")
                     + " existing su uid=" + emptyAsUnknown(existingUid));
             if (moduleLive && !"0".equals(existingUid))
-                setKernelState("需初始化", StatusTone.WARNING);
+                setKernelState("Needs Init", StatusTone.WARNING);
             if (moduleLive) {
-                stage("复用现有 " + MANAGER_NAME, 72);
-                setSystemStatus("正在接管 " + MANAGER_NAME, "复用本次启动已加载的模块",
+                stage("Reusing existing " + MANAGER_NAME, 72);
+                setSystemStatus("Taking over " + MANAGER_NAME, "Reusing module loaded in this boot",
                         StatusTone.RUNNING, false);
                 String grant = initializeKernelSU();
                 log(grant.trim());
@@ -453,11 +453,11 @@ public final class MainActivity extends ComponentActivity implements UiActions {
             }
             finishRoot(route, false);
         } catch (Throwable t) {
-            setKernelState("未就绪", StatusTone.ERROR);
+            setKernelState("Not Ready", StatusTone.ERROR);
             ui.post(() -> uiState.failCurrentStage());
             ui.post(() -> {
-                uiState.setStatus("提权未完成",
-                        "查看日志；若已进入 98260 内存回收阶段，不要立即重试，先重启设备",
+                uiState.setStatus("Root incomplete",
+                        "Check logs; if 98260 memory reclamation has started, do not retry immediately, reboot device first",
                         StatusTone.ERROR, false);
             });
             logError("✗ " + t);
@@ -508,11 +508,11 @@ public final class MainActivity extends ComponentActivity implements UiActions {
             JSONObject p = profiles.getJSONObject(i);
             if (!kernel.equals(p.getString("kernel"))) continue;
             if (p.has("vulnerable") && !p.getBoolean("vulnerable"))
-                throw new IllegalStateException("该内核配置未通过漏洞路径检查：" + kernel);
+                throw new IllegalStateException("Kernel profile failed exploit path check:" + kernel);
             return profileFromJson(p);
         }
         throw new IllegalStateException(
-                "没有与实际内核匹配的 98260 配置：" + kernel);
+                "No matching 98260 profile for actual kernel: " + kernel);
     }
 
     private KernelProfile profileFromJson(JSONObject p) throws Exception {
@@ -548,8 +548,8 @@ public final class MainActivity extends ComponentActivity implements UiActions {
 
     private void runCve98260Pipeline(String kernel) throws Exception {
         KernelProfile profile = findKernelProfile(kernel);
-        log("98260 内核配置：" + profile.id + " · " + kernel);
-        stage("准备 CVE-2026-98260 组件");
+        log("98260 kernel profile: " + profile.id + " · " + kernel);
+        stage("Preparing CVE-2026-98260 components");
         for (String name : new String[]{"cve98260_plant", "cve98260_slide",
                 "cve98260_su", "cve98260_module"}) {
             stageAsset(name, WORK + "/" + name, "755");
