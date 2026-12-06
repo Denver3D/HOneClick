@@ -42,7 +42,7 @@ data class LogEntry(
 )
 
 enum class ExploitChoice(val label: String) {
-    AUTO("自动"),
+    AUTO("Auto"),
     CVE_99491("99491"),
     CVE_98260("98260")
 }
@@ -118,16 +118,16 @@ class UiState {
         }
     }
 
-    var statusTitle by mutableStateOf("等待 Shizuku")
-    var statusDetail by mutableStateOf("先通过无线调试启动原版 Shizuku 服务")
+    var statusTitle by mutableStateOf("Waiting for Shizuku")
+    var statusDetail by mutableStateOf("Start the official Shizuku service via Wireless Debugging first")
     var statusTone by mutableStateOf(StatusTone.WARNING)
     var statusActive by mutableStateOf(false)
 
-    var shizukuState by mutableStateOf("未连接")
+    var shizukuState by mutableStateOf("Disconnected")
     var shizukuReady by mutableStateOf(false)
     var shizukuTone by mutableStateOf(StatusTone.WARNING)
 
-    var kernelState by mutableStateOf("待检查")
+    var kernelState by mutableStateOf("Pending Check")
     var managerInstalled by mutableStateOf(false)
     var managerTone by mutableStateOf(StatusTone.IDLE)
 
