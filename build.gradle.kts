@@ -62,7 +62,7 @@ android {
                 "\"c371061b19d8c7d7d6133c6a9bafe198fa944e50c1b31c9d8daa8d7f1fc2d2d6\"")
             buildConfigField("String", "ROOT_MANAGER_ASSET_NAME", "\"FinaSUManager.apk\"")
             buildConfigField("String", "ROOT_MANAGER_ASSET_SHA256",
-                "\"REPLACE_WITH_FINASU_APK_SHA256\"")
+                "\"cc3207f4f56f7e69e16a5746bf495180db9ff2864e4f298017d1bc1109437d93\"")
             buildConfigField("String", "ROOT_MANAGER_NAME", "\"FinaSU\"")
             buildConfigField("String", "ROOT_MANAGER_LKM_ASSET", "\"finasu-template-117.ko\"")
             buildConfigField("String", "ROOT_MANAGER_SYMS_ASSET", "\"ko_syms-finasu117.txt\"")
