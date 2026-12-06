@@ -54,18 +54,18 @@ android {
             versionNameSuffix = "-KernelSU"
             manifestPlaceholders["appName"] = "HOneClick KernelSU"
         }
-        create("sukisu") {
+        create("finasu") {
             dimension = "manager"
-            buildConfigField("String", "ROOT_MANAGER_PACKAGE", "\"com.sukisu.ultra\"")
-            buildConfigField("long", "ROOT_MANAGER_VERSION_CODE", "41150L")
+            buildConfigField("String", "ROOT_MANAGER_PACKAGE", "\"me.yuki.fina\"")
+            buildConfigField("long", "ROOT_MANAGER_VERSION_CODE", "33244L")
             buildConfigField("String", "ROOT_MANAGER_CERT_SHA256",
-                "\"947ae944f3de4ed4c21a7e4f7953ecf351bfa2b36239da37a34111ad29993eef\"")
-            buildConfigField("String", "ROOT_MANAGER_ASSET_NAME", "\"SukiSUManager.apk\"")
+                "\"c371061b19d8c7d7d6133c6a9bafe198fa944e50c1b31c9d8daa8d7f1fc2d2d6\"")
+            buildConfigField("String", "ROOT_MANAGER_ASSET_NAME", "\"FinaSUManager.apk\"")
             buildConfigField("String", "ROOT_MANAGER_ASSET_SHA256",
-                "\"6fe64e7bcf9fd768c58f46afea2f27ee9fb85d2783472a7e81334df21e700636\"")
-            buildConfigField("String", "ROOT_MANAGER_NAME", "\"SukiSU\"")
-            buildConfigField("String", "ROOT_MANAGER_LKM_ASSET", "\"sukisu-template-117.ko\"")
-            buildConfigField("String", "ROOT_MANAGER_SYMS_ASSET", "\"ko_syms-sukisu117.txt\"")
+                "\"REPLACE_WITH_FINASU_APK_SHA256\"")
+            buildConfigField("String", "ROOT_MANAGER_NAME", "\"FinaSU\"")
+            buildConfigField("String", "ROOT_MANAGER_LKM_ASSET", "\"finasu-template-117.ko\"")
+            buildConfigField("String", "ROOT_MANAGER_SYMS_ASSET", "\"ko_syms-finasu117.txt\"")
             manifestPlaceholders["appName"] = "HOneClick"
         }
     }
