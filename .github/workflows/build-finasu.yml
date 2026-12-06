@@ -19,13 +19,11 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-   
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --channel=3 "platforms;android-37" "build-tools;37.0.0" || sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          SDKM=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --channel=3 "platforms;android-37" "build-tools;37.0.0" || "$SDKM" "platforms;android-36" "build-tools;36.0.0"
           
       - name: Detect FinaSUManager APK SHA-256 and update build.gradle.kts
         run: |
