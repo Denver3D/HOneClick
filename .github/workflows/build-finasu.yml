@@ -1,0 +1,62 @@
+name: Build FinaSU Debug APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37 build-tools;37.0.0'
+
+      - name: Detect FinaSUManager APK SHA-256 and update build.gradle.kts
+        run: |
+          APKSIGNER="${ANDROID_HOME}/build-tools/37.0.0/apksigner"
+          if [ ! -x "$APKSIGNER" ]; then
+            APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | head -n 1)"
+          fi
+          SHA256="$("$APKSIGNER" verify --print-certs src/finasu/assets/FinaSUManager.apk | grep -m1 'SHA-256 digest:' | awk '{print $NF}' | tr '[:upper:]' '[:lower:]')"
+          echo "Detected FinaSUManager.apk SHA-256: $SHA256"
+          test -n "$SHA256"
+          python3 - "$SHA256" <<'EOF'
+          import re
+          import sys
+
+          sha = sys.argv[1]
+          with open("build.gradle.kts", "r", encoding="utf-8") as f:
+              content = f.read()
+
+          pattern = r'(create\("finasu"\).*?buildConfigField\(\s*"String"\s*,\s*"ROOT_MANAGER_CERT_SHA256"\s*,\s*"\\")[0-9a-fA-F]+(\\"")'
+          updated, count = re.subn(pattern, rf'\g<1>{sha}\g<2>', content, count=1, flags=re.DOTALL)
+          if count != 1:
+              raise RuntimeError(f"Expected 1 replacement, got {count}")
+
+          with open("build.gradle.kts", "w", encoding="utf-8") as f:
+              f.write(updated)
+          EOF
+
+      - name: Build Finasu Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleFinasuDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HOneClick-FinaSU-debug
+          path: build/outputs/apk/finasu/debug/*.apk
