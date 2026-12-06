@@ -168,9 +168,9 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 return;
             }
             if (installed) {
-                uiState.updateManager("已安装", true, StatusTone.READY);
+                uiState.updateManager("Installed", true, StatusTone.READY);
             } else {
-                uiState.updateManager("未安装", false, StatusTone.WARNING);
+                uiState.updateManager("Not Installed", false, StatusTone.WARNING);
             }
         });
     }
@@ -182,39 +182,39 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                     == android.content.pm.PackageManager.PERMISSION_GRANTED;
             if (permission) {
                 ui.post(() -> {
-                    uiState.updateShizuku("已授权", true, StatusTone.READY);
+                    uiState.updateShizuku("Authorized", true, StatusTone.READY);
                     if (!busy && !uiState.getRootReady()) {
-                        uiState.setStatus("Shizuku 已就绪",
-                                "公开 AIDL 通道可用，可以开始提权流程",
+                        uiState.setStatus("Shizuku Ready",
+                                "Public AIDL channel is available; ready to start privilege escalation",
                                 StatusTone.READY, true);
                     }
                 });
                 new Thread(this::refreshKernelProfile, "honor-kernel-profile").start();
             } else if (ping) {
                 ui.post(() -> {
-                    uiState.updateShizuku("待授权", false, StatusTone.WARNING);
+                    uiState.updateShizuku("Pending Auth", false, StatusTone.WARNING);
                     if (!busy && !uiState.getRootReady()) {
-                        uiState.setStatus("等待授权",
-                                "Shizuku 服务已发现，请点击 01 授予本应用权限",
+                        uiState.setStatus("Waiting for Authorization",
+                                "Shizuku service detected; tap 01 to grant permission to this app",
                                 StatusTone.WARNING, false);
                     }
                 });
             } else {
                 ui.post(() -> {
-                    uiState.updateShizuku("未连接", false, StatusTone.WARNING);
+                    uiState.updateShizuku("Disconnected", false, StatusTone.WARNING);
                     if (!busy && !uiState.getRootReady()) {
-                        uiState.setStatus("Shizuku 未运行",
-                                "先通过无线调试启动原版 Shizuku 服务",
+                        uiState.setStatus("Shizuku Not Running",
+                                "Start the official Shizuku service via Wireless Debugging first",
                                 StatusTone.WARNING, false);
                     }
                 });
             }
         } catch (Throwable t) {
             ui.post(() -> {
-                uiState.updateShizuku("异常", false, StatusTone.ERROR);
+                uiState.updateShizuku("Error", false, StatusTone.ERROR);
                 if (!busy && !uiState.getRootReady()) {
-                    uiState.setStatus("Shizuku 未连接",
-                            "无法读取 Shizuku binder",
+                    uiState.setStatus("Shizuku Disconnected",
+                            "Unable to read Shizuku binder",
                             StatusTone.ERROR, false);
                 }
             });
@@ -230,10 +230,10 @@ public final class MainActivity extends ComponentActivity implements UiActions {
             if (Shizuku.checkSelfPermission() !=
                     android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 Shizuku.requestPermission(REQ_SHIZUKU);
-                log("已请求 Shizuku 权限，请在系统授权页允许。");
+                log("Shizuku permission requested; please allow it on the system authorization page.");
             } else {
                 refreshShizuku();
-                log("Shizuku 权限已就绪。");
+                log("Shizuku permission is ready.");
             }
         } catch (Throwable t) {
             logError("Shizuku 请求失败：" + t);
