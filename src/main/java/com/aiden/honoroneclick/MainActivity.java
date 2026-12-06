@@ -562,25 +562,25 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 : CVE_98260_ROOT_SOCKET_PREFIX
                         + Long.toHexString(System.nanoTime()) + ".sock";
         if (reuseRoot) {
-            log("发现本次启动已有的 98260 root 通道，直接复用：" + cve98260RootSocket);
+            log("Found existing 98260 root channel from this boot, reusing directly: " + cve98260RootSocket);
         } else {
             log("98260 socket=" + cve98260RootSocket);
             String parked = probe("pidof cve98260_plant 2>/dev/null").trim();
             if (!parked.isEmpty())
                 throw new IllegalStateException(
-                        "检测到已有 98260 进程（pid " + parked + "）但 root 通道不可用；请重启设备，不要重复启动");
-            log("98260 CLI 等价路径：跳过预检，启动后静默等待。");
+                        "Detected existing 98260 process (pid " + parked + "）but root channel is unavailable; please reboot device, do not relaunch");
+            log("98260 CLI equivalent path: skipping pre-check, waiting silently after launch.");
         }
 
-        stage("抓取 98260 KASLR");
+        stage("Fetching 98260 KASLR");
         String probeOut = shell("cd " + WORK + " && ./cve98260_slide"
                 + " --site-low " + hex(profile.slideSiteLow));
         long slide = parseCve98260Slide(probeOut, profile.timerLink);
         log("98260 slide=" + hex(slide));
 
         if (!reuseRoot) {
-            stage("启动 CVE-2026-98260");
-            setSystemStatus("正在获取 Root", "98260 正在回收 timer slab，可能持续数分钟", false);
+            stage("Starting CVE-2026-98260");
+            setSystemStatus("Acquiring Root", "98260 is reclaiming timer slab, may take several minutes", false);
             String start = shell("cd " + WORK
                     + " && if ! rm -f cve98260.log '" + cve98260RootSocket
                     + "'"
@@ -608,17 +608,17 @@ public final class MainActivity extends ComponentActivity implements UiActions {
             if (start.contains("ROOT_SOCKET_CLEAN_FAILED")
                     || !start.contains("STARTED"))
                 throw new IllegalStateException(
-                        "98260 启动失败：残留 root Socket 无法清理，请重启设备后重试");
+                        "98260 start failed: leftover root socket could not be cleaned, please reboot device and retry");
             waitForCve98260Root();
         }
 
-        stage("生成 " + MANAGER_NAME + " 模块");
+        stage("Generating " + MANAGER_NAME + " module");
         byte[] template = readAsset(profile.moduleAsset);
         Map<String, Long> symbols = loadSymbols(profile.symbolsAsset);
         byte[] module = patchModule(template, symbols, slide);
         stageBytes("ksu-patched.ko", module, "644");
 
-        stage("加载 " + MANAGER_NAME + " 模块");
+        stage("Loading " + MANAGER_NAME + " module");
         boolean moduleLive = shell(
                 "grep -qi kernelsu /proc/modules && echo LIVE || echo OFF")
                 .contains("LIVE");
@@ -627,15 +627,15 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                     + WORK + "/cve98260_module " + WORK + "/ksu-patched.ko'"));
             log(load.trim());
         } else {
-            log(MANAGER_NAME + " 模块已处于加载状态，跳过 finit_module。");
+            log(MANAGER_NAME + " module is already loaded, skipping finit_module.");
         }
         if (!waitForKernelSuModule())
-            throw new IllegalStateException(MANAGER_NAME + " 模块加载失败");
-        setKernelState("模块已加载", StatusTone.READY);
+            throw new IllegalStateException(MANAGER_NAME + " module load failed");
+        setKernelState("Module Loaded", StatusTone.READY);
 
-        // KernelSU 会把 SELinux 恢复为 Enforcing。此后的 bootstrap socket
-        // 可能不再可由 shell 连接，收尾必须只走 KernelSU 的 su 通道。
-        stage("初始化 " + MANAGER_NAME + " 用户态");
+        // KernelSU restores SELinux to Enforcing. Subsequent bootstrap socket
+        // may no longer be connectable by shell, so cleanup must only use KernelSU's su channel.
+        stage("Initializing " + MANAGER_NAME + " userspace");
         String grant = initializeKernelSU();
         log(grant.trim());
     }
@@ -1194,9 +1194,9 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 + " && ./exp117 --stage pwn --no-avc --spray 512");
         logImportantLines(out, "");
         if (!out.contains("LOADKSU DONE module_live=1"))
-            throw new IllegalStateException("99491 permissive/模块加载失败");
+            throw new IllegalStateException("99491 permissive/module load failed");
 
-        stage("初始化 " + MANAGER_NAME + " 用户态");
+        stage("Initializing " + MANAGER_NAME + " userspace");
         String grant = initializeKernelSU();
         log(grant.trim());
     }
