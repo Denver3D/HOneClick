@@ -658,7 +658,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
             }
         }
         if (found == 0)
-            throw new IllegalStateException("98260 KASLR 探针没有得到有效 site");
+            throw new IllegalStateException("98260 KASLR probe did not obtain a valid site");
         return found;
     }
 
@@ -686,7 +686,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 return path;
         }
         throw new IllegalStateException(
-                "检测到活动中的 98260 rootd，但 root 通道不可用；请重启设备后重试");
+                "Active 98260 rootd detected, but the root channel is unavailable; please reboot the device and try again");
     }
 
     private String cve98260SuCommand(String arguments) {
@@ -701,8 +701,8 @@ public final class MainActivity extends ComponentActivity implements UiActions {
     }
 
     private void waitForCve98260Root() throws Exception {
-        log("98260 已启动；静默等待 " + TimeUnit.MILLISECONDS.toSeconds(
-                CVE_98260_QUIET_WAIT_MS) + " 秒后再验收。");
+        log("98260 started; waiting quietly for " + TimeUnit.MILLISECONDS.toSeconds(
+                CVE_98260_QUIET_WAIT_MS) + " seconds before verifying.");
         Thread.sleep(CVE_98260_QUIET_WAIT_MS);
 
         long deadline = System.currentTimeMillis() + CVE_98260_ROOT_TIMEOUT_MS;
@@ -729,24 +729,24 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                     : "";
 
             if (id.contains("uid=0")) {
-                log("98260 root 通道已就绪：" + id.replace("\n", " | "));
+                log("98260 root channel ready: " + id.replace("\n", " | "));
                 return;
             }
             if (tail.contains("unsafe state; holding process")
                     || tail.contains("leak failed")) {
                 logImportantLines(tail, "");
                 throw new IllegalStateException(
-                        "98260 本轮回收失败并已停放 UAF 进程；请重启设备后再试");
+                        "98260 reclaim failed in this round and UAF process is parked; please reboot the device and try again");
             }
             if (running.isEmpty() && tail.isEmpty())
                 throw new IllegalStateException(
-                        "98260 进程未启动且没有日志；请重启设备后重试");
+                        "98260 process did not start and has no logs; please reboot the device and try again");
 
             logImportantLines(tail, "");
             progress(Math.min(78, progressValue + 1));
             Thread.sleep(CVE_98260_POLL_INTERVAL_MS);
         }
-        throw new IllegalStateException("98260 等待 root 超时；请重启设备后再次运行");
+        throw new IllegalStateException("98260 timed out waiting for root; please reboot the device and run again");
     }
 
     private void logImportantLines(String text, String prefix) {
@@ -762,15 +762,15 @@ public final class MainActivity extends ComponentActivity implements UiActions {
 
     private void finishRoot(ExploitChoice route, boolean reused) {
         cleanupStagingAfterSuccess();
-        setKernelState("运行中", StatusTone.SUCCESS);
-        stage("完成", 100);
+        setKernelState("Running", StatusTone.SUCCESS);
+        stage("Done", 100);
         ui.post(() -> uiState.completeCurrentStage());
         progress(100);
         showRootReady();
         log(reused
-                ? "🎉 root 已就绪；已复用当前内核中的 " + MANAGER_NAME + "。"
-                : "🎉 root 成功；利用链 " + route.getLabel()
-                        + "，" + MANAGER_NAME + " 管理器已可管理授权与模块。");
+                ? "🎉 root ready; reused existing " + MANAGER_NAME + "."
+                : "🎉 root succeeded; exploit " + route.getLabel()
+                        + "，" + MANAGER_NAME + " manager is ready to manage permissions and modules.");
         launchPackage(MANAGER);
     }
 
@@ -789,11 +789,11 @@ public final class MainActivity extends ComponentActivity implements UiActions {
             String out = probe("timeout 15 /system/bin/su -c \"" + rmCmd
                     + "\" 2>/dev/null || (" + rmCmd + ")").trim();
             if (!out.isEmpty()) {
-                log("清理提示：" + out);
+                log("Cleanup note: " + out);
             }
-            log("已清理本次临时目录与暂存文件。");
+            log("Cleaned up temporary directory and staging files.");
         } catch (Throwable t) {
-            log("清理临时文件失败（不影响 Root）：" + t);
+            log("Failed to clean up temporary files (does not affect Root): " + t);
         }
     }
 
@@ -802,18 +802,18 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                     + " && chmod 755 /data/local/tmp/root_stage.sh");
             String grant = shell("cd " + WORK + " && ./ksu_grant");
             if (!grant.contains("grant_root_rc=0") || !grant.contains("ROOT_STAGE_OK"))
-                throw new IllegalStateException(MANAGER_NAME + " root fd 初始化失败");
+                throw new IllegalStateException(MANAGER_NAME + " root fd initialization failed");
             String rootIdentity = shell("cat " + WORK + "/root_id").trim();
             log("root identity: " + rootIdentity.replace("\n", " | "));
             if (!rootIdentity.contains("uid=0(root)") || !rootIdentity.contains("context=u:r:ksu:s0"))
-                throw new IllegalStateException(MANAGER_NAME + " root 身份验收失败");
+                throw new IllegalStateException(MANAGER_NAME + " root identity verification failed");
             // Check from a fresh shell without env/timeout, which bypass
             // mksh's access() preflight and can hide broken cached credentials.
             String directSu = shell("/system/bin/su -c id").trim();
             log("direct su identity: " + directSu.replace("\n", " | "));
             if (!directSu.contains("uid=0(root)") || !directSu.contains("context=u:r:ksu:s0"))
                 throw new IllegalStateException(
-                        "普通 shell su 验收失败；请重启设备后重新提权，避免复用旧 " + MANAGER_NAME + " 模块");
+                        "Normal shell su verification failed; please reboot the device and re-escalate to avoid reusing old " + MANAGER_NAME + " module");
             return grant;
     }
 
@@ -855,7 +855,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
             int type = b.getInt(p + 4);
             if (type == 2) symSec = i;
         }
-        if (symSec < 0) throw new IllegalStateException("module 无 symtab");
+        if (symSec < 0) throw new IllegalStateException("module has no symtab");
         int shstrHdr = (int)(shoff + (long) shstr * shentsize);
         int shstrOff = (int)b.getLong(shstrHdr + 24);
         int shstrSize = (int)b.getLong(shstrHdr + 32);
@@ -882,9 +882,9 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         for (int p = symOff; p + 24 <= symOff + symSize; p += 24) {
             int nameOff = b.getInt(p);
             int shndx = b.getShort(p + 6) & 0xffff;
-            if (shndx == 0xffff) {
+            if (shndx == 0xffff) 
                 if (modInfoSec < 0) throw new IllegalStateException(
-                        "module 含损坏节索引但无 .modinfo");
+                        "module has corrupted section index but no .modinfo");
                 b.putShort(p + 6, (short)modInfoSec);
                 repaired++;
                 continue;
@@ -903,7 +903,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
             patched++;
         }
         if (patched == 0) throw new IllegalStateException(
-                "模块符号补丁为空（未定义=" + undefined + "，匹配=" + patched + "）");
+                "Module symbol patch is empty（undefined=" + undefined + "，matched=" + patched + "）");
         if (repaired > 0) {
             Log.i("HOneClick", "module repaired section indexes=" + repaired);
         }
@@ -928,17 +928,17 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         String out = new String(stdout.toByteArray(), StandardCharsets.UTF_8);
         String err = new String(stderr.toByteArray(), StandardCharsets.UTF_8);
         if (code != 0)
-            logError("命令返回 " + code + (err.isBlank() ? "" : "：" + err.trim()));
+            logError("Command returned " + code + (err.isBlank() ? "" : "：" + err.trim()));
         else if (!err.isBlank())
             log("stderr: " + err.trim());
-        if (!exited) throw new IllegalStateException("shell 命令执行超时");
+        if (!exited) throw new IllegalStateException("shell command execution timed out");
         return out + err;
     }
 
     private Process shellProcess(String command) throws Exception {
         IBinder binder = Shizuku.getBinder();
         if (binder == null || !binder.pingBinder())
-            throw new IllegalStateException("Shizuku binder 不可用");
+            throw new IllegalStateException("Shizuku binder unavailable");
         IShizukuService service = IShizukuService.Stub.asInterface(
                 new ShizukuBinderWrapper(binder));
         IRemoteProcess remote = service.newProcess(
@@ -947,7 +947,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                         "HOME=/data/local/tmp", "TMPDIR=/data/local/tmp",
                         "HONOR_WORK=" + (WORK == null ? "/data/local/tmp/honor" : WORK)},
                 "/data/local/tmp");
-        if (remote == null) throw new IllegalStateException("Shizuku 拒绝启动 shell");
+        if (remote == null) throw new IllegalStateException("Shizuku refused to start shell");
         return new RemoteProcess(remote);
     }
 
@@ -964,7 +964,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         int code = p.waitFor();
         if (code != 0) {
             String error = readAll(p.getErrorStream());
-            logError("[文件失败] " + name + " exit=" + code + "\n" + error);
+            logError("[File failed] " + name + " exit=" + code + "\n" + error);
             throw new IllegalStateException("stage failed: " + name);
         }
     }
@@ -976,7 +976,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         String check = shell("test -d '" + candidate
                 + "' && test -w '" + candidate + "' && echo WORKDIR_OK");
         if (!check.contains("WORKDIR_OK"))
-            throw new IllegalStateException("无法创建可写工作目录：" + candidate);
+            throw new IllegalStateException("Unable to create writable working directory：" + candidate);
         WORK = candidate;
         log("staging=" + WORK);
     }
@@ -987,7 +987,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         int code = p.waitFor();
         if (code != 0) {
             String error = readAll(p.getErrorStream());
-            logError("[文件失败] " + name + " exit=" + code + "\n" + error);
+            logError("[File failed] " + name + " exit=" + code + "\n" + error);
             throw new IllegalStateException("stage bytes failed: " + name);
         }
     }
@@ -1023,7 +1023,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
 
     private static String hex(long v) { return "0x" + Long.toHexString(v); }
     private static String emptyAsUnknown(String s) {
-        return s == null || s.isEmpty() ? "未知" : s;
+        return s == null || s.isEmpty() ? "Unknown" : s;
     }
     private static String toHex(byte[] bytes) {
         StringBuilder out = new StringBuilder(bytes.length * 2);
@@ -1053,7 +1053,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                     stdin = new ParcelFileDescriptor.AutoCloseOutputStream(
                             remote.getOutputStream());
                 } catch (Throwable t) {
-                    throw new RuntimeException("打开远程 stdin 失败", t);
+                    throw new RuntimeException("Open remote stdin failed", t);
                 }
             }
             return stdin;
@@ -1066,7 +1066,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                     stdout = new ParcelFileDescriptor.AutoCloseInputStream(
                             remote.getInputStream());
                 } catch (Throwable t) {
-                    throw new RuntimeException("打开远程 stdout 失败", t);
+                    throw new RuntimeException("Open remote stdout failed", t);
                 }
             }
             return stdout;
@@ -1079,7 +1079,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                     stderr = new ParcelFileDescriptor.AutoCloseInputStream(
                             remote.getErrorStream());
                 } catch (Throwable t) {
-                    throw new RuntimeException("打开远程 stderr 失败", t);
+                    throw new RuntimeException("Open remote stderr failed", t);
                 }
             }
             return stderr;
@@ -1091,7 +1091,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 exitCode = remote.waitFor();
                 return exitCode;
             } catch (Throwable t) {
-                throw new RuntimeException("等待远程进程失败", t);
+                throw new RuntimeException("Failed waiting for remote process", t);
             }
         }
 
@@ -1103,7 +1103,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 if (exited) exitCode = remote.exitValue();
                 return exited;
             } catch (Throwable t) {
-                throw new RuntimeException("限时等待远程进程失败", t);
+                throw new RuntimeException("Timed wait for remote process failed", t);
             }
         }
 
@@ -1113,7 +1113,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 if (exitCode == null) exitCode = remote.exitValue();
                 return exitCode;
             } catch (Throwable t) {
-                throw new IllegalThreadStateException("远程进程仍在运行");
+                throw new IllegalThreadStateException("Remote process is still running");
             }
         }
 
@@ -1173,8 +1173,8 @@ public final class MainActivity extends ComponentActivity implements UiActions {
 
     private void runCve99491Pipeline(String kernel) throws Exception {
         if (!SupportedKernels.supports99491(kernel))
-            throw new IllegalStateException("当前内核不支持 CVE-2026-99491：" + kernel);
-        stage("准备 CVE-2026-99491 组件");
+            throw new IllegalStateException("Current kernel does not support CVE-2026-99491：" + kernel);
+        stage("Preparing CVE-2026-99491 components");
         stageAsset("exp117", WORK + "/exp117", "755");
         stageAsset("ko_patch", WORK + "/ko_patch", "755");
         stageAsset(BuildConfig.ROOT_MANAGER_SYMS_ASSET,
@@ -1189,7 +1189,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
                 + " && chmod 644 /data/local/tmp/ko_syms-117.txt"
                 + " /data/local/tmp/ksu-template-117.ko");
 
-        stage("执行 CVE-2026-99491 SELinux 提权");
+        stage("Executing CVE-2026-99491 SELinux privilege escalation");
         String out = shell("cd " + WORK
                 + " && ./exp117 --stage pwn --no-avc --spray 512");
         logImportantLines(out, "");
@@ -1204,9 +1204,9 @@ public final class MainActivity extends ComponentActivity implements UiActions {
     private void showRootReady() {
         ui.post(() -> {
             uiState.setRootReady(true);
-            uiState.updateManager("运行中", isOfficialManagerInstalled(), StatusTone.SUCCESS);
-            uiState.setStatus("Root 已就绪",
-                    MANAGER_NAME + " root fd 验收通过 · 本次启动有效",
+            uiState.updateManager("Running", isOfficialManagerInstalled(), StatusTone.SUCCESS);
+            uiState.setStatus("Root Ready",
+                    MANAGER_NAME + " root fd verified · active for this boot",
                     StatusTone.SUCCESS, true);
         });
     }
@@ -1214,6 +1214,6 @@ public final class MainActivity extends ComponentActivity implements UiActions {
     private void launchPackage(String pkg) {
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
         if (i != null) startActivity(i);
-        else Toast.makeText(this, "未安装：" + pkg, Toast.LENGTH_LONG).show();
+        else Toast.makeText(this, "Not installed：" + pkg, Toast.LENGTH_LONG).show();
     }
 }
