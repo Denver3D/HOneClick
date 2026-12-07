@@ -882,7 +882,7 @@ public final class MainActivity extends ComponentActivity implements UiActions {
         for (int p = symOff; p + 24 <= symOff + symSize; p += 24) {
             int nameOff = b.getInt(p);
             int shndx = b.getShort(p + 6) & 0xffff;
-            if (shndx == 0xffff) 
+            if (shndx == 0xffff)  {
                 if (modInfoSec < 0) throw new IllegalStateException(
                         "module has corrupted section index but no .modinfo");
                 b.putShort(p + 6, (short)modInfoSec);
