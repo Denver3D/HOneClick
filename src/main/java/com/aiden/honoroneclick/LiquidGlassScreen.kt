@@ -1182,7 +1182,7 @@ private fun DevicePanel(
                 color = palette.muted,
                 modifier = Modifier.weight(1f)
             )
-            Text
+            Text(
                 text = if (kernelsExpanded) "Collapse" else "Expand",
                 color = palette.foreground.copy(alpha = 0.78f),
                 fontSize = 11.5.sp,
